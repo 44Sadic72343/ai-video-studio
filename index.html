@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090912">
+<title>AI Video Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090912;color:#fff;font-family:Arial,sans-serif;padding:22px 18px 45px}
+header{display:flex;justify-content:space-between;align-items:center;margin:12px 0 30px}
+.logo{font-size:22px;font-weight:800;letter-spacing:-1px}
+.logo span{color:#a78bfa}
+.pro{background:#211b38;border:1px solid #49377a;padding:8px 13px;border-radius:20px;color:#c5adff;font-size:12px}
+h1{font-size:30px;margin:0 0 8px;letter-spacing:-1px}
+.sub{color:#9693a7;font-size:14px;margin-bottom:25px}
+.section{font-size:14px;font-weight:bold;margin:23px 0 12px}
+.upload{border:1.5px dashed #6650a5;background:#151222;border-radius:18px;padding:26px 15px;text-align:center;min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;cursor:pointer}
+.upload .symbol{font-size:36px}
+.upload strong{font-size:15px}
+.upload small{color:#9992ac}
+#photo{display:none}
+#preview{width:100%;max-height:310px;object-fit:contain;border-radius:14px;display:none;margin-top:12px;background:#151222}
+textarea{width:100%;height:105px;background:#151222;border:1px solid #332a49;border-radius:14px;padding:15px;color:white;font:14px Arial;resize:vertical;outline:none}
+textarea:focus{border-color:#a78bfa}
+.options{display:flex;gap:9px;flex-wrap:wrap}
+.opt{background:#171522;border:1px solid #393248;color:#bbb6ca;padding:11px 15px;border-radius:11px;font-size:13px;cursor:pointer}
+.opt.active{background:#38265f;border-color:#a78bfa;color:white}
+select{width:100%;background:#171522;color:white;border:1px solid #393248;padding:14px;border-radius:11px;font-size:14px}
+.generate{width:100%;border:0;border-radius:14px;padding:17px;margin-top:27px;background:linear-gradient(100deg,#7947ed,#a34eea);color:white;font-weight:bold;font-size:16px}
+.generate:active{opacity:.8}
+.note{font-size:12px;color:#8d899d;line-height:1.6;margin-top:12px;text-align:center}
+.history{margin-top:32px;border-top:1px solid #292438;padding-top:20px}
+.history p{font-size:13px;color:#9290a2}
+.status{display:none;margin-top:15px;padding:14px;border:1px solid #6b4e2e;background:#251c13;color:#f5c58b;border-radius:12px;font-size:13px;line-height:1.5}
+footer{text-align:center;color:#777386;font-size:11px;margin-top:35px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">✦ AI VIDEO <span>STUDIO</span></div>
+ <div class="pro">✧ CREATOR</div>
+</header>
+
+<h1>Bring images<br>to life.</h1>
+<div class="sub">Create cinematic videos from your photos with AI.</div>
+
+<div class="section">01 — Upload your image</div>
+<label class="upload" for="photo">
+ <div class="symbol">▧</div>
+ <strong>Choose an image</strong>
+ <small>Tap to select from your iPhone Photos</small>
+ <small>JPG · PNG · WEBP</small>
+</label>
+<input id="photo" type="file" accept="image/*">
+<img id="preview" alt="Selected image preview">
+
+<div class="section">02 — Describe your video</div>
+<textarea id="prompt" placeholder="Example: Slow cinematic camera push, wind gently moving the trees, realistic lighting..."></textarea>
+
+<div class="section">03 — Video duration</div>
+<div class="options" id="duration">
+ <button class="opt active">5 seconds</button>
+ <button class="opt">10 seconds</button>
+ <button class="opt">15 seconds</button>
+</div>
+
+<div class="section">04 — Aspect ratio</div>
+<div class="options" id="ratio">
+ <button class="opt active">9:16</button>
+ <button class="opt">16:9</button>
+ <button class="opt">1:1</button>
+</div>
+
+<div class="section">05 — Video quality</div>
+<div class="options" id="quality">
+ <button class="opt">720p</button>
+ <button class="opt">1080p</button>
+ <button class="opt active">4K</button>
+</div>
+
+<div class="section">06 — Camera movement</div>
+<select id="camera">
+ <option>Cinematic motion</option>
+ <option>Slow zoom in</option>
+ <option>Slow zoom out</option>
+ <option>Pan left</option>
+ <option>Pan right</option>
+ <option>Static camera</option>
+</select>
+
+<button class="generate" onclick="generate()">✦ Generate Video</button>
+<div class="note">Connect an AI video API to enable real video generation.</div>
+
+<div class="status" id="status"></div>
+
+<div class="history">
+ <strong>My creations</strong>
+ <p>Your generated videos will appear here.</p>
+</div>
+
+<footer>AI VIDEO STUDIO · CREATE WITHOUT LIMITS</footer>
+
+<script>
+document.querySelectorAll('.options').forEach(group=>{
+ group.querySelectorAll('.opt').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+   group.querySelectorAll('.opt').forEach(b=>b.classList.remove('active'));
+   btn.classList.add('active');
+  });
+ });
+});
+
+const photo=document.getElementById('photo');
+const preview=document.getElementById('preview');
+let imageUrl=null;
+
+photo.addEventListener('change',()=>{
+ const file=photo.files[0];
+ if(!file)return;
+ if(imageUrl)URL.revokeObjectURL(imageUrl);
+ imageUrl=URL.createObjectURL(file);
+ preview.src=imageUrl;
+ preview.style.display='block';
+});
+
+function generate(){
+ const status=document.getElementById('status');
+ if(!photo.files.length){
+  status.style.display='block';
+  status.textContent='Please upload an image first.';
+  return;
+ }
+ if(!document.getElementById('prompt').value.trim()){
+  status.style.display='block';
+  status.textContent='Please describe how you want your image to move.';
+  return;
+ }
+ status.style.display='block';
+ status.textContent='Your settings are ready. Connect a real AI video API to generate your video.';
+}
+</script>
+</body>
+</html>
